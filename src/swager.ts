@@ -9,6 +9,20 @@ const options = {
       description: 'Full-stack e-commerce backend with auth, cart, and admin',
     },
     components: {
+      schemas: {
+        CreateProduct: {
+          type: 'object',
+          required: ['name', 'price', 'stock'],
+          properties: {
+            name: { type: 'string' },
+            description: { type: 'string' },
+            price: { type: 'number' },
+            stock: { type: 'integer' },
+            imageUrl: { type: 'string' },
+            category: { type: 'string' },
+          },
+        },
+      },
       securitySchemes: {
         bearerAuth: {
           type: 'http',

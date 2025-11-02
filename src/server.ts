@@ -10,6 +10,16 @@ import { redis } from './utils/redis'
 import authRoutes from './routes/auth.routes'
 import swaggerUi from 'swagger-ui-express'
 import { specs } from './swager'
+import productRoutes from './routes/product.routes'
+import cartRoutes from './routes/cart.routes'
+import { verifyToken } from './utils/jwt'
+
+// Extend Socket interface to include custom properties
+declare module 'socket.io' {
+  interface Socket {
+    userId?: string
+  }
+}
 
 const app = express()
 const server = http.createServer(app)
@@ -52,6 +62,31 @@ app.get('/health', async (req, res) => {
 })
 
 app.use('/api/auth', authRoutes)
+app.use('/api/products', productRoutes)
+app.use('/api/cart', cartRoutes)
+
+// Socket.io: Join user room
+io.use((socket, next) => {
+  const token = socket.handshake.auth.token
+  if (token) {
+    try {
+      const payload = verifyToken(token.split(' ')[1])
+      socket.userId = payload.userId
+      next()
+    } catch {
+      next(new Error('Authentication error'))
+    }
+  } else {
+    next(new Error('No token'))
+  }
+})
+
+io.on('connection', socket => {
+  if (socket.userId) {
+    socket.join(socket.userId)
+    console.log(`User ${socket.userId} connected to cart updates`)
+  }
+})
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs))
 
 app.use('*', (req, res) => {
